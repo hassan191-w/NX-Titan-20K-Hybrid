@@ -25,6 +25,19 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Configure devkitPro environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
+          export DEVKITA64="${DEVKITPRO}/devkitA64"
+          echo "DEVKITPRO=${DEVKITPRO}" >> "$GITHUB_ENV"
+          echo "DEVKITA64=${DEVKITA64}" >> "$GITHUB_ENV"
+          echo "PATH=${DEVKITA64}/bin:${DEVKITPRO}/tools/bin:$PATH" >> "$GITHUB_ENV"
+          printf 'DEVKITPRO=%s\\nDEVKITA64=%s\\n' "$DEVKITPRO" "$DEVKITA64"
+          test -d "$DEVKITA64/bin"
+          test -d "$DEVKITPRO/tools/bin"
+
       - name: Install Switch SDL2 dependencies
         shell: bash
         run: |
@@ -39,8 +52,12 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test -n "${DEVKITPRO}"
-          test -f "${DEVKITPRO}/libnx/switch_rules"
+          export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
+          export DEVKITA64="${DEVKITA64:-$DEVKITPRO/devkitA64}"
+          export PATH="$DEVKITA64/bin:$DEVKITPRO/tools/bin:$PATH"
+          test -f "$DEVKITPRO/libnx/switch_rules"
+          command -v aarch64-none-elf-g++
+          command -v make
           aarch64-none-elf-g++ --version
           dkp-pacman -Q switch-dev switch-sdl2 switch-sdl2_ttf switch-freetype
 
@@ -48,6 +65,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
+          export DEVKITA64="${DEVKITA64:-$DEVKITPRO/devkitA64}"
+          export PATH="$DEVKITA64/bin:$DEVKITPRO/tools/bin:$PATH"
           make clean
           make -j2
 
