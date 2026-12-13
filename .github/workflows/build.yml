@@ -59,7 +59,7 @@ jobs:
           command -v aarch64-none-elf-g++
           command -v make
           aarch64-none-elf-g++ --version
-          dkp-pacman -Q switch-dev switch-sdl2 switch-sdl2_ttf switch-freetype
+          dkp-pacman -Q libnx switch-sdl2 switch-sdl2_ttf switch-freetype
 
       - name: Build NRO
         shell: bash
