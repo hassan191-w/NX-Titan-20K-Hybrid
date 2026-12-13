@@ -1,0 +1,68 @@
+name: NX-Titan 20K Hybrid Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "source/**"
+      - "include/**"
+      - "Makefile"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-switch-nro:
+    name: Build NX_Titan_Driver.nro
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Switch SDL2 dependencies
+        shell: bash
+        run: |
+          dkp-pacman -Sy --noconfirm
+          dkp-pacman -S --needed --noconfirm \
+            switch-dev \
+            switch-sdl2 \
+            switch-sdl2_ttf \
+            switch-freetype
+
+      - name: Verify toolchain and libraries
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -n "${DEVKITPRO}"
+          test -f "${DEVKITPRO}/libnx/switch_rules"
+          aarch64-none-elf-g++ --version
+          dkp-pacman -Q switch-dev switch-sdl2 switch-sdl2_ttf switch-freetype
+
+      - name: Build NRO
+        shell: bash
+        run: |
+          set -euxo pipefail
+          make clean
+          make -j2
+
+      - name: Verify output
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -s NX_Titan_Driver.nro
+          file NX_Titan_Driver.nro || true
+          ls -lh NX_Titan_Driver.nro
+
+      - name: Upload NRO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NX-Titan-20K-Hybrid-NRO
+          path: NX_Titan_Driver.nro
+          if-no-files-found: error
+          retention-days: 30
